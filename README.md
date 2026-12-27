@@ -16,8 +16,8 @@ settings.
 > [!CAUTION]
 > **RunPod mode rents a paid GPU and mostly leaves shutting it down to you.** The wizard terminates the pod
 > in one case only: the pod started, but the ACE-Step server on it didn't answer within 180 seconds. Once a
-> pod exists, it stays running if the pod itself doesn't start within 300 seconds, when you quit, after an
-> error, or after Ctrl-C. On exit the wizard only closes its HTTP connection, it has no idle timer, and the
+> pod exists, the wizard doesn't stop it if the pod doesn't start within 300 seconds, when you quit, after
+> an error, or after Ctrl-C. On exit the wizard only closes its HTTP connection, it has no idle timer, and the
 > `auto_destroy` setting is never read. The pod may keep billing, so after every RunPod session check the
 > RunPod console and stop it there.
 
@@ -25,7 +25,7 @@ settings.
 
 - Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 - **Local mode:** a reachable ACE-Step API server, or an ACE-Step 1.5 install it can start. The wizard
-  doesn't check for a GPU. If `nvidia-smi` works on this machine, it uses the free VRAM to warn when a job may
+  doesn't require a GPU. If `nvidia-smi` works on this machine, it uses the free VRAM to warn when a job may
   not fit. That check always looks at the machine the wizard runs on, even in RunPod mode.
 - **RunPod mode:** a RunPod account and API key. You pay RunPod for the pod while it runs.
 
