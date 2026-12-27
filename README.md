@@ -14,16 +14,19 @@ settings.
 > committed, there's no demo run or screenshot.
 
 > [!CAUTION]
-> **RunPod mode rents a paid GPU and doesn't shut it down for you.** The pod is terminated only if ACE-Step
-> fails to start on it in time. Quitting normally, an error or Ctrl-C all leave the pod running and billing.
-> The `auto_destroy` setting is never read. After every RunPod session, stop the pod yourself in the RunPod
-> console.
+> **RunPod mode rents a paid GPU and mostly leaves shutting it down to you.** The wizard terminates the pod
+> in one case only: the pod started, but the ACE-Step server on it didn't answer within 180 seconds. Once a
+> pod exists, it stays running if the pod itself doesn't start within 300 seconds, when you quit, after an
+> error, or after Ctrl-C. On exit the wizard only closes its HTTP connection, it has no idle timer, and the
+> `auto_destroy` setting is never read. The pod may keep billing, so after every RunPod session check the
+> RunPod console and stop it there.
 
 ## Requirements
 
 - Python 3.11+ and [uv](https://docs.astral.sh/uv/).
-- **Local mode:** an ACE-Step 1.5 install and an NVIDIA GPU. The wizard reads `nvidia-smi` to warn when
-  a job may not fit in VRAM.
+- **Local mode:** a reachable ACE-Step API server, or an ACE-Step 1.5 install it can start. The wizard
+  doesn't check for a GPU. If `nvidia-smi` works on this machine, it uses the free VRAM to warn when a job may
+  not fit. That check always looks at the machine the wizard runs on, even in RunPod mode.
 - **RunPod mode:** a RunPod account and API key. You pay RunPod for the pod while it runs.
 
 ## Install and run
@@ -44,8 +47,8 @@ uv run musicgen --config path/to/config.toml
 2. **Connect.**
    - *Local:* checks `GET /health` at `server.base_url`. If nothing answers, it looks for ACE-Step in
      `acestep.install_dir` (or `ACESTEP_INSTALL_DIR`), then in `~/projects/ACE-Step-1.5`,
-     `~/ACE-Step-1.5`, `../ACE-Step-1.5` and `./ACE-Step-1.5`. A folder found by that search must contain a
-     `pyproject.toml`. It offers to start the server there with `uv run acestep-api` and waits up to 120
+     `~/ACE-Step-1.5`, `../ACE-Step-1.5` and `./ACE-Step-1.5`. A configured folder only has to exist; a folder
+     found by the search must also contain a `pyproject.toml`. It offers to start the server there with `uv run acestep-api` and waits up to 120
      seconds. When you quit, it asks whether to stop a server it started.
    - *RunPod:* asks for the API key if none is configured, then lists the GPU choices with the hourly prices
      hard-coded in `client/runpod.py` (RTX 4090 $0.69, A100 80GB $1.64, H100 $3.89; RunPod's real prices may
@@ -55,7 +58,7 @@ uv run musicgen --config path/to/config.toml
 3. **Generate.** Prompts for a description, optional style tags, lyrics (type them, load a file, or
    instrumental, the default), then shows the default settings and asks whether to customize them: duration
    (clamped to 10–600 s), batch size (clamped to 1–8), format mp3/wav/flac, inference steps and guidance
-   scale. It warns if the job may not fit in VRAM, submits it and polls for up to 30 minutes.
+   scale. It warns if the job may not fit in this machine's VRAM (when `nvidia-smi` is available), submits it and polls for up to 30 minutes.
 4. **Save.** It downloads each sample to a new folder under `output.output_dir`, along with the request's metadata.
    The file extension comes from `generation.audio_format` in the config, not from the format you chose at
    the prompt.
@@ -76,7 +79,7 @@ Copy [`config.example.toml`](config.example.toml) to `config.toml`. The first fi
 | `output` | `output_dir` | `output` | Where samples are saved, relative to the current folder |
 | `runpod` | `api_key` | empty | RunPod key |
 | `runpod` | `template_id`, `volume_id` | empty | Optional pod template and persistent volume |
-| `runpod` | `gpu_type`, `auto_destroy` | | **Not used.** The GPU comes from the menu, and pods are never destroyed automatically (see above) |
+| `runpod` | `gpu_type`, `auto_destroy` | | **Not used.** The GPU comes from the menu, and pod cleanup ignores `auto_destroy` (see the caution above) |
 
 Secrets can also come from the environment or from a `.env` file in the current folder (see
 [`.env.example`](.env.example)): `RUNPOD_API_KEY`, `ACESTEP_API_KEY` and `ACESTEP_INSTALL_DIR`. A variable
